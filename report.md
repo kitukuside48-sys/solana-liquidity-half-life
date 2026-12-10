@@ -1,37 +1,37 @@
 # Solana Liquidity Half-Life — Weekly Report
 
-Snapshot: 2026-12-10T13:24:26.709967+00:00 · snapshots collected: 12
+Snapshot: 2026-12-10T14:23:56.182996+00:00 · snapshots collected: 13
 
 ## Alive rate by DEX x age cohort (sampled, top-by-liquidity)
 
 | DEX | 0-24h | 1-7d | 7-30d |
 |---|---|---|---|
-| raydium | 18/34 (53%) | 34/60 (57%) | 31/60 (52%) |
-| orca | 29/60 (48%) | 3/60 (5%) | 13/60 (22%) |
-| meteora | 11/47 (23%) | 28/60 (47%) | 41/60 (68%) |
-| pumpswap | 60/60 (100%) | 19/60 (32%) | 50/60 (83%) |
+| raydium | 18/34 (53%) | 33/60 (55%) | 30/60 (50%) |
+| orca | 28/60 (47%) | 3/60 (5%) | 13/60 (22%) |
+| meteora | 14/50 (28%) | 27/60 (45%) | 41/60 (68%) |
+| pumpswap | 60/60 (100%) | 19/60 (32%) | 51/60 (85%) |
 
 ## Sector rotation (24h volume share of sampled top coins)
 
-- **AI**: 31.4% of sampled volume, mcap 24h +1.50%
-- **RWA**: 29.5% of sampled volume, mcap 24h -0.90%
-- **Meme**: 29.3% of sampled volume, mcap 24h -2.07%
-- **DePIN**: 9.9% of sampled volume, mcap 24h -0.24%
+- **AI**: 31.4% of sampled volume, mcap 24h +0.35%
+- **RWA**: 30.0% of sampled volume, mcap 24h -0.85%
+- **Meme**: 29.1% of sampled volume, mcap 24h -1.53%
+- **DePIN**: 9.5% of sampled volume, mcap 24h -0.11%
 
 ## Change since first snapshot
 
 - raydium 0-24h: alive rate 50% → 53%
-- raydium 1-7d: alive rate 60% → 57%
-- raydium 7-30d: alive rate 55% → 52%
-- orca 0-24h: alive rate 53% → 48%
+- raydium 1-7d: alive rate 60% → 55%
+- raydium 7-30d: alive rate 55% → 50%
+- orca 0-24h: alive rate 53% → 47%
 - orca 1-7d: alive rate 3% → 5%
 - orca 7-30d: alive rate 15% → 22%
-- meteora 0-24h: alive rate 26% → 23%
-- meteora 1-7d: alive rate 43% → 47%
+- meteora 0-24h: alive rate 26% → 28%
+- meteora 1-7d: alive rate 43% → 45%
 - meteora 7-30d: alive rate 77% → 68%
 - pumpswap 0-24h: alive rate 100% → 100%
 - pumpswap 1-7d: alive rate 27% → 32%
-- pumpswap 7-30d: alive rate 83% → 83%
+- pumpswap 7-30d: alive rate 83% → 85%
 
 ---
 Method: CoinGecko onchain megafilter, top-by-liquidity sample (3 pages x 20 per bucket), alive = reserve ≥ $1,000 and 24h volume ≥ $100. Cross-sectional age buckets carry survivorship bias: older buckets only contain pools that still exist. Hourly snapshots accumulate into true longitudinal cohort tracking.
