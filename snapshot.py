@@ -196,4 +196,11 @@ if __name__ == "__main__":
         json.dump(snap, f)
     with open("data/snapshots.jsonl", "a") as f:
         f.write(json.dumps(snap) + "\n")
+    try:
+        from server import report_md
+        with open("report.md", "w") as f:
+            f.write(report_md())
+        print("regenerated report.md")
+    except Exception as e:
+        print(f"report.md regeneration failed: {e}")
     print("wrote data/latest.json, scatter points:", len(snap["scatter"]))
