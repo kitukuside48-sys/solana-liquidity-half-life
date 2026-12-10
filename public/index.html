@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana Liquidity Half-Life Observatory</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--ink:#e6edf3;--mut:#8b949e;--acc:#14f195;--acc2:#9945ff;--warn:#f0b90b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+header{padding:28px 24px 8px;max-width:1180px;margin:auto}
+h1{margin:0;font-size:30px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);max-width:820px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:1180px;margin:16px auto;padding:0 24px}
+.card{background:var(--card);border:1px solid #21262d;border-radius:14px;padding:18px}
+.card.wide{grid-column:1/-1}
+.card h2{margin:0 0 4px;font-size:18px}.card p{color:var(--mut);margin:0 0 10px;font-size:13px}
+canvas{width:100%;height:300px;display:block}
+button{background:var(--acc);color:#04150c;border:0;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer}
+.method{max-width:1180px;margin:0 auto 8px;padding:0 24px;color:var(--mut);font-size:13px}
+.method b{color:var(--warn)}
+footer{max-width:1180px;margin:auto;padding:12px 24px 36px;color:var(--mut);font-size:13px}
+a{color:var(--acc)}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<header>
+<h1>Solana Liquidity <span>Half-Life</span> Observatory</h1>
+<p class="sub">How long does new Solana DEX liquidity actually live? We snapshot
+CoinGecko onchain pool data every hour, bucket pools by DEX and age cohort
+(0–24h, 1–7d, 7–30d), and measure what share still holds real liquidity.
+<span id="taken"></span></p>
+</header>
+<div class="grid">
+<section class="card wide"><h2>Alive rate by DEX × age cohort</h2>
+<p>Share of sampled pools with reserve ≥ $1,000 and 24h volume ≥ $100.
+Older cohorts are the survivors — see method note below.</p>
+<canvas id="funnel" width="1080" height="300"></canvas>
+<button onclick="shareCard('funnel','Alive rate by DEX and age cohort')">Export share card PNG</button></section>
+<section class="card"><h2>Pool age vs liquidity decay</h2>
+<p>Every sampled pool: age (hours, log) against reserve USD (log).
+Green = alive, grey = below alive threshold.</p>
+<canvas id="scatter" width="520" height="300"></canvas>
+<button onclick="shareCard('scatter','Pool age vs liquidity decay')">Export share card PNG</button></section>
+<section class="card"><h2>Sector rotation</h2>
+<p>24h volume share across sampled top coins per sector, with market-cap
+24h change. Hourly snapshots turn this into weekly rotation.</p>
+<canvas id="sectors" width="520" height="300"></canvas>
+<button onclick="shareCard('sectors','Solana sector rotation')">Export share card PNG</button></section>
+<section class="card wide"><h2>Liquidity removal autopsy</h2>
+<p>Add/remove liquidity events on sampled young PumpSwap and Meteora DAMM v2
+pools, via CoinGecko's Analyst-only liquidity_events endpoint (other Solana
+DEXes return HTTP 400 — not tracked). Events valued above $2M are excluded
+as implausible meme-token pricing and counted separately.</p>
+<div id="liq"></div></section>
+<section class="card wide"><h2>Weekly report</h2>
+<p>Auto-generated from snapshot history. <a href="/api/report.md">Open Markdown report</a></p>
+<pre id="report" style="white-space:pre-wrap;color:var(--mut);font-size:13px"></pre></section>
+</div>
+<div class="method"><b>Method &amp; survivorship bias, honestly:</b>
+CoinGecko megafilter returns 20 pools per page; we sample the top 3 pages by
+liquidity per DEX × age bucket (≤60 pools/bucket), so this is a
+top-by-liquidity sample, not a census, and alive rates are upper bounds.
+Age buckets are cross-sectional: a 7–30d bucket only contains pools that
+still exist, so it cannot by itself prove a cohort's survival rate.
+That is why the collector snapshots hourly — accumulated snapshots become
+true longitudinal cohort tracking, and the weekly report shows change since
+the first snapshot. Alive = reserve ≥ $1,000 and 24h volume ≥ $100
+(the no_honeypot check returns empty on Solana, verified 2026-12-10).</div>
+<footer>Data by <a href="https://www.coingecko.com/en/api">CoinGecko API</a>
+· Solana onchain DEX pool data · Not financial advice.</footer>
+<script>
+const DEXCOLOR={raydium:'#14f195',orca:'#ffd60a',meteora:'#9945ff',pumpswap:'#ff6b6b'};
+let SNAP=null;
+fetch((location.hostname.endsWith('github.io')?'data/latest.json':'/data/latest.json')).then(r=>r.json()).then(s=>{SNAP=s;
+ document.getElementById('taken').textContent='Latest snapshot: '+s.taken_at;
+ drawFunnel(s);drawScatter(s);drawSectors(s);drawLiq(s);});
+function drawLiq(s){const L=s.liquidity_events;const el=document.getElementById('liq');
+ if(!L||!L.by_dex){el.textContent='No liquidity-event data in this snapshot.';return;}
+ const fmt=v=>'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0});
+ let h='<table style="width:100%;border-collapse:collapse;font-size:14px">'+
+ '<tr style="color:var(--mut);text-align:left"><th>DEX</th><th>Pools checked</th><th>Add events</th><th>Remove events</th><th>Added</th><th>Removed</th><th>Net</th><th>Excluded &gt;$2M</th></tr>';
+ for(const dex in L.by_dex){const a=L.by_dex[dex];
+  h+='<tr><td>'+dex+'</td><td>'+a.pools_checked+'</td><td>'+a.add_events+'</td><td>'+a.remove_events+'</td><td>'+fmt(a.add_usd)+'</td><td style="color:#ff6b6b">'+fmt(a.remove_usd)+'</td><td>'+fmt(a.net_usd)+'</td><td>'+(a.excluded_implausible_events||0)+'</td></tr>';}
+ h+='</table><p style="margin-top:10px">Largest removals: '+
+  L.largest_removals.map(r=>r.pool_name+' '+fmt(r.usd)+' ('+r.dex+', '+String(r.time).slice(0,10)+')').join(' · ')+'</p>';
+ el.innerHTML=h;}
+fetch((location.hostname.endsWith('github.io')?'report.md':'/api/report.md')).then(r=>r.text()).then(t=>{
+ document.getElementById('report').textContent=t;});
+function ctx(id){const c=document.getElementById(id);return[c,c.getContext('2d')];}
+function drawFunnel(s){const[c,x]=ctx('funnel');const dexes=Object.keys(s.buckets);
+ const cohorts=['0-24h','1-7d','7-30d'];const W=c.width,H=c.height,base=H-40;
+ x.fillStyle='#8b949e';x.font='13px system-ui';
+ cohorts.forEach((co,i)=>{const gx=90+i*((W-140)/3);
+  x.fillText(co,gx+40,base+22);
+  dexes.forEach((d,j)=>{const b=s.buckets[d][co];const r=b.alive_rate||0;
+   const bw=42,bx=gx+j*(bw+8),bh=r*(base-50);
+   x.fillStyle=DEXCOLOR[d]||'#888';x.fillRect(bx,base-bh,bw,bh);
+   x.fillStyle='#e6edf3';x.fillText(Math.round(r*100)+'%',bx+4,base-bh-6);
+   x.fillStyle='#8b949e';if(i===0)x.fillText(d,bx-2,26+j*0);});});
+ dexes.forEach((d,j)=>{x.fillStyle=DEXCOLOR[d];x.fillRect(90+j*130,8,12,12);
+  x.fillStyle='#e6edf3';x.fillText(d,106+j*130,18);});}
+function drawScatter(s){const[c,x]=ctx('scatter');const W=c.width,H=c.height;
+ const pts=s.scatter.filter(p=>p.reserve_usd>0);
+ const lx=v=>40+(Math.log10(v+1)/Math.log10(721))*(W-60);
+ const ly=v=>H-36-(Math.log10(v)/9)*(H-60);
+ x.strokeStyle='#21262d';[100,1e4,1e6,1e8].forEach(v=>{x.beginPath();
+  x.moveTo(40,ly(v));x.lineTo(W-20,ly(v));x.stroke();
+  x.fillStyle='#8b949e';x.font='11px system-ui';x.fillText('$'+v.toExponential(0),2,ly(v)+3);});
+ pts.forEach(p=>{x.fillStyle=p.alive?'rgba(20,241,149,.75)':'rgba(139,148,158,.5)';
+  x.beginPath();x.arc(lx(p.age_h),ly(p.reserve_usd),2.6,0,7);x.fill();});
+ x.fillStyle='#8b949e';x.fillText('age → 720h',W-90,H-12);}
+function drawSectors(s){const[c,x]=ctx('sectors');const W=c.width;
+ const rows=Object.entries(s.sectors).sort((a,b)=>b[1].volume_24h_usd-a[1].volume_24h_usd);
+ const total=rows.reduce((t,r)=>t+r[1].volume_24h_usd,0)||1;
+ rows.forEach(([name,v],i)=>{const y=34+i*52,share=v.volume_24h_usd/total;
+  x.fillStyle='#e6edf3';x.font='14px system-ui';x.fillText(name,10,y);
+  x.fillStyle='#9945ff';x.fillRect(110,y-13,share*(W-230),20);
+  x.fillStyle='#8b949e';
+  x.fillText((share*100).toFixed(1)+'%  mcap24h '+(v.mcap_change_24h_pct>=0?'+':'')+v.mcap_change_24h_pct.toFixed(2)+'%',118+share*(W-230),y+2);});}
+function headline(){if(!SNAP)return'';
+ let best=null;for(const d in SNAP.buckets){const b=SNAP.buckets[d]['7-30d'];
+  if(b.alive_rate!=null&&(!best||b.alive_rate>best[1]))best=[d,b.alive_rate];}
+ return best?('Only '+(best[1]*100).toFixed(0)+'% of sampled 7–30d '+best[0]+
+  ' pools still hold real liquidity — the rest is a graveyard.'):"";}
+function shareCard(id,title){const src=document.getElementById(id);
+ const c=document.createElement('canvas');c.width=1200;c.height=675;
+ const x=c.getContext('2d');x.fillStyle='#0d1117';x.fillRect(0,0,1200,675);
+ x.fillStyle='#e6edf3';x.font='bold 34px system-ui';
+ x.fillText('Solana Liquidity Half-Life Observatory',48,64);
+ x.font='22px system-ui';x.fillStyle='#14f195';x.fillText(title,48,102);
+ x.drawImage(src,48,130,1104,400);
+ x.fillStyle='#e6edf3';x.font='24px system-ui';
+ wrap(x,headline(),48,578,1104,32);
+ x.fillStyle='#8b949e';x.font='18px system-ui';
+ x.fillText('Data by CoinGecko API · sampled top-by-liquidity · not financial advice',48,648);
+ const a=document.createElement('a');a.download='half-life-'+id+'.png';
+ a.href=c.toDataURL('image/png');a.click();}
+function wrap(x,text,px,py,maxw,lh){const words=text.split(' ');let line='';
+ for(const w of words){if(x.measureText(line+w).width>maxw){x.fillText(line,px,py);py+=lh;line='';}
+  line+=w+' ';}x.fillText(line,px,py);}
+</script></body></html>
