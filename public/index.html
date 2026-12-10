@@ -12,7 +12,8 @@ h1{margin:0;font-size:30px}h1 span{color:var(--acc)}
 .card{background:var(--card);border:1px solid #21262d;border-radius:14px;padding:18px}
 .card.wide{grid-column:1/-1}
 .card h2{margin:0 0 4px;font-size:18px}.card p{color:var(--mut);margin:0 0 10px;font-size:13px}
-canvas{width:100%;height:300px;display:block}
+canvas{width:100%;height:auto;display:block}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.tblwrap table{min-width:640px}
 button{background:var(--acc);color:#04150c;border:0;border-radius:8px;padding:7px 14px;font-weight:600;cursor:pointer}
 .method{max-width:1180px;margin:0 auto 8px;padding:0 24px;color:var(--mut);font-size:13px}
 .method b{color:var(--warn)}
@@ -50,7 +51,7 @@ DEXes return HTTP 400 — not tracked). Events valued above $2M are excluded
 as implausible meme-token pricing and counted separately.</p>
 <div id="liq"></div></section>
 <section class="card wide"><h2>Weekly report</h2>
-<p>Auto-generated from snapshot history. <a href="/api/report.md">Open Markdown report</a></p>
+<p>Auto-generated from snapshot history. <a id="reportLink" href="report.md">Open Markdown report</a></p>
 <pre id="report" style="white-space:pre-wrap;color:var(--mut);font-size:13px"></pre></section>
 </div>
 <div class="method"><b>Method &amp; survivorship bias, honestly:</b>
@@ -74,15 +75,18 @@ fetch((location.hostname.endsWith('github.io')?'data/latest.json':'/data/latest.
 function drawLiq(s){const L=s.liquidity_events;const el=document.getElementById('liq');
  if(!L||!L.by_dex){el.textContent='No liquidity-event data in this snapshot.';return;}
  const fmt=v=>'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0});
- let h='<table style="width:100%;border-collapse:collapse;font-size:14px">'+
+ let h='<div class="tblwrap"><table style="width:100%;border-collapse:collapse;font-size:14px">'+
  '<tr style="color:var(--mut);text-align:left"><th>DEX</th><th>Pools checked</th><th>Add events</th><th>Remove events</th><th>Added</th><th>Removed</th><th>Net</th><th>Excluded &gt;$2M</th></tr>';
  for(const dex in L.by_dex){const a=L.by_dex[dex];
   h+='<tr><td>'+dex+'</td><td>'+a.pools_checked+'</td><td>'+a.add_events+'</td><td>'+a.remove_events+'</td><td>'+fmt(a.add_usd)+'</td><td style="color:#ff6b6b">'+fmt(a.remove_usd)+'</td><td>'+fmt(a.net_usd)+'</td><td>'+(a.excluded_implausible_events||0)+'</td></tr>';}
- h+='</table><p style="margin-top:10px">Largest removals: '+
+ h+='</table></div><p style="margin-top:10px">Largest removals: '+
   L.largest_removals.map(r=>r.pool_name+' '+fmt(r.usd)+' ('+r.dex+', '+String(r.time).slice(0,10)+')').join(' · ')+'</p>';
  el.innerHTML=h;}
-fetch((location.hostname.endsWith('github.io')?'report.md':'/api/report.md')).then(r=>r.text()).then(t=>{
- document.getElementById('report').textContent=t;});
+const REPORT_URL=location.hostname.endsWith('github.io')?'report.md':'/api/report.md';
+document.getElementById('reportLink').href=REPORT_URL;
+fetch(REPORT_URL).then(r=>{if(!r.ok)throw new Error(r.status);return r.text();}).then(t=>{
+ document.getElementById('report').textContent=t;}).catch(()=>{
+ document.getElementById('report').textContent='Report unavailable.';});
 function ctx(id){const c=document.getElementById(id);return[c,c.getContext('2d')];}
 function drawFunnel(s){const[c,x]=ctx('funnel');const dexes=Object.keys(s.buckets);
  const cohorts=['0-24h','1-7d','7-30d'];const W=c.width,H=c.height,base=H-40;
@@ -93,14 +97,15 @@ function drawFunnel(s){const[c,x]=ctx('funnel');const dexes=Object.keys(s.bucket
    const bw=42,bx=gx+j*(bw+8),bh=r*(base-50);
    x.fillStyle=DEXCOLOR[d]||'#888';x.fillRect(bx,base-bh,bw,bh);
    x.fillStyle='#e6edf3';x.fillText(Math.round(r*100)+'%',bx+4,base-bh-6);
-   x.fillStyle='#8b949e';if(i===0)x.fillText(d,bx-2,26+j*0);});});
+   x.fillStyle='#8b949e';});});
  dexes.forEach((d,j)=>{x.fillStyle=DEXCOLOR[d];x.fillRect(90+j*130,8,12,12);
   x.fillStyle='#e6edf3';x.fillText(d,106+j*130,18);});}
 function drawScatter(s){const[c,x]=ctx('scatter');const W=c.width,H=c.height;
  const pts=s.scatter.filter(p=>p.reserve_usd>0);
+ const maxLog=Math.max(9,Math.ceil(Math.log10(Math.max(...pts.map(p=>p.reserve_usd),1))));
  const lx=v=>40+(Math.log10(v+1)/Math.log10(721))*(W-60);
- const ly=v=>H-36-(Math.log10(v)/9)*(H-60);
- x.strokeStyle='#21262d';[100,1e4,1e6,1e8].forEach(v=>{x.beginPath();
+ const ly=v=>Math.max(8,H-36-(Math.log10(Math.max(v,1))/maxLog)*(H-60));
+ x.strokeStyle='#21262d';[100,1e4,1e6,1e8,1e10].filter(v=>Math.log10(v)<=maxLog).forEach(v=>{x.beginPath();
   x.moveTo(40,ly(v));x.lineTo(W-20,ly(v));x.stroke();
   x.fillStyle='#8b949e';x.font='11px system-ui';x.fillText('$'+v.toExponential(0),2,ly(v)+3);});
  pts.forEach(p=>{x.fillStyle=p.alive?'rgba(20,241,149,.75)':'rgba(139,148,158,.5)';
@@ -114,7 +119,12 @@ function drawSectors(s){const[c,x]=ctx('sectors');const W=c.width;
   x.fillStyle='#9945ff';x.fillRect(110,y-13,share*(W-230),20);
   x.fillStyle='#8b949e';
   x.fillText((share*100).toFixed(1)+'%  mcap24h '+(v.mcap_change_24h_pct>=0?'+':'')+v.mcap_change_24h_pct.toFixed(2)+'%',118+share*(W-230),y+2);});}
-function headline(){if(!SNAP)return'';
+function headline(id){if(!SNAP)return'';
+ if(id==='scatter'){const pts=SNAP.scatter||[];const al=pts.filter(p=>p.alive).length;
+  return pts.length?(al+' of '+pts.length+' sampled pools still hold real liquidity (reserve ≥ $1,000, 24h volume ≥ $100).'):'';}
+ if(id==='sectors'){const rows=Object.entries(SNAP.sectors||{}).sort((a,b)=>b[1].volume_24h_usd-a[1].volume_24h_usd);
+  const total=rows.reduce((t,r)=>t+r[1].volume_24h_usd,0)||1;
+  return rows.length?(rows[0][0]+' leads sampled Solana sector volume at '+(rows[0][1].volume_24h_usd/total*100).toFixed(1)+'% of 24h volume.'):'';}
  let best=null;for(const d in SNAP.buckets){const b=SNAP.buckets[d]['7-30d'];
   if(b.alive_rate!=null&&(!best||b.alive_rate>best[1]))best=[d,b.alive_rate];}
  return best?('Only '+(best[1]*100).toFixed(0)+'% of sampled 7–30d '+best[0]+
@@ -125,9 +135,10 @@ function shareCard(id,title){const src=document.getElementById(id);
  x.fillStyle='#e6edf3';x.font='bold 34px system-ui';
  x.fillText('Solana Liquidity Half-Life Observatory',48,64);
  x.font='22px system-ui';x.fillStyle='#14f195';x.fillText(title,48,102);
- x.drawImage(src,48,130,1104,400);
+ const sc=Math.min(1104/src.width,400/src.height),dw=src.width*sc,dh=src.height*sc;
+ x.drawImage(src,48+(1104-dw)/2,130+(400-dh)/2,dw,dh);
  x.fillStyle='#e6edf3';x.font='24px system-ui';
- wrap(x,headline(),48,578,1104,32);
+ wrap(x,headline(id),48,578,1104,32);
  x.fillStyle='#8b949e';x.font='18px system-ui';
  x.fillText('Data by CoinGecko API · sampled top-by-liquidity · not financial advice',48,648);
  const a=document.createElement('a');a.download='half-life-'+id+'.png';
