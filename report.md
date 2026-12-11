@@ -1,32 +1,32 @@
 # Solana Liquidity Half-Life — Weekly Report
 
-Snapshot: 2026-12-11T07:23:53.346155+00:00 · snapshots collected: 30
+Snapshot: 2026-12-11T08:24:11.740923+00:00 · snapshots collected: 31
 
 ## Alive rate by DEX x age cohort (sampled, top-by-liquidity)
 
 | DEX | 0-24h | 1-7d | 7-30d |
 |---|---|---|---|
-| raydium | 31/41 (76%) | 28/60 (47%) | 32/60 (53%) |
-| orca | 34/60 (57%) | 2/60 (3%) | 8/60 (13%) |
-| meteora | 14/48 (29%) | 25/60 (42%) | 44/60 (73%) |
+| raydium | 30/41 (73%) | 30/60 (50%) | 31/60 (52%) |
+| orca | 35/60 (58%) | 2/60 (3%) | 7/60 (12%) |
+| meteora | 12/47 (26%) | 25/60 (42%) | 44/60 (73%) |
 | pumpswap | 60/60 (100%) | 27/60 (45%) | 49/60 (82%) |
 
 ## Sector rotation (24h volume share of sampled top coins)
 
-- **RWA**: 45.6% of sampled volume, mcap 24h -2.41%
-- **Meme**: 24.7% of sampled volume, mcap 24h -2.85%
-- **AI**: 22.8% of sampled volume, mcap 24h -4.64%
-- **DePIN**: 6.9% of sampled volume, mcap 24h -3.89%
+- **RWA**: 45.9% of sampled volume, mcap 24h -0.61%
+- **Meme**: 24.7% of sampled volume, mcap 24h -2.91%
+- **AI**: 22.3% of sampled volume, mcap 24h -5.53%
+- **DePIN**: 7.1% of sampled volume, mcap 24h -4.16%
 
 ## Change since first snapshot
 
-- raydium 0-24h: alive rate 50% → 76%
-- raydium 1-7d: alive rate 60% → 47%
-- raydium 7-30d: alive rate 55% → 53%
-- orca 0-24h: alive rate 53% → 57%
+- raydium 0-24h: alive rate 50% → 73%
+- raydium 1-7d: alive rate 60% → 50%
+- raydium 7-30d: alive rate 55% → 52%
+- orca 0-24h: alive rate 53% → 58%
 - orca 1-7d: alive rate 3% → 3%
-- orca 7-30d: alive rate 15% → 13%
-- meteora 0-24h: alive rate 26% → 29%
+- orca 7-30d: alive rate 15% → 12%
+- meteora 0-24h: alive rate 26% → 26%
 - meteora 1-7d: alive rate 43% → 42%
 - meteora 7-30d: alive rate 77% → 73%
 - pumpswap 0-24h: alive rate 100% → 100%
