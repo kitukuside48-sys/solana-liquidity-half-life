@@ -1,37 +1,37 @@
 # Solana Liquidity Half-Life — Weekly Report
 
-Snapshot: 2026-12-13T23:24:16.806893+00:00 · snapshots collected: 94
+Snapshot: 2026-12-14T00:24:49.335978+00:00 · snapshots collected: 95
 
 ## Alive rate by DEX x age cohort (sampled, top-by-liquidity)
 
 | DEX | 0-24h | 1-7d | 7-30d |
 |---|---|---|---|
-| raydium | 18/32 (56%) | 30/60 (50%) | 31/60 (52%) |
+| raydium | 19/33 (58%) | 31/60 (52%) | 31/60 (52%) |
 | orca | 41/60 (68%) | 1/60 (2%) | 11/60 (18%) |
-| meteora | 8/25 (32%) | 16/60 (27%) | 43/60 (72%) |
-| pumpswap | 60/60 (100%) | 30/60 (50%) | 52/60 (87%) |
+| meteora | 8/25 (32%) | 16/60 (27%) | 44/60 (73%) |
+| pumpswap | 60/60 (100%) | 27/60 (45%) | 53/60 (88%) |
 
 ## Sector rotation (24h volume share of sampled top coins)
 
-- **Meme**: 38.4% of sampled volume, mcap 24h +1.13%
-- **RWA**: 26.0% of sampled volume, mcap 24h +0.24%
-- **AI**: 24.4% of sampled volume, mcap 24h +2.19%
-- **DePIN**: 11.2% of sampled volume, mcap 24h +1.36%
+- **Meme**: 38.7% of sampled volume, mcap 24h +1.02%
+- **RWA**: 26.4% of sampled volume, mcap 24h +0.24%
+- **AI**: 23.9% of sampled volume, mcap 24h +0.61%
+- **DePIN**: 11.0% of sampled volume, mcap 24h +0.74%
 
 ## Change since first snapshot
 
-- raydium 0-24h: alive rate 50% → 56%
-- raydium 1-7d: alive rate 60% → 50%
+- raydium 0-24h: alive rate 50% → 58%
+- raydium 1-7d: alive rate 60% → 52%
 - raydium 7-30d: alive rate 55% → 52%
 - orca 0-24h: alive rate 53% → 68%
 - orca 1-7d: alive rate 3% → 2%
 - orca 7-30d: alive rate 15% → 18%
 - meteora 0-24h: alive rate 26% → 32%
 - meteora 1-7d: alive rate 43% → 27%
-- meteora 7-30d: alive rate 77% → 72%
+- meteora 7-30d: alive rate 77% → 73%
 - pumpswap 0-24h: alive rate 100% → 100%
-- pumpswap 1-7d: alive rate 27% → 50%
-- pumpswap 7-30d: alive rate 83% → 87%
+- pumpswap 1-7d: alive rate 27% → 45%
+- pumpswap 7-30d: alive rate 83% → 88%
 
 ---
 Method: CoinGecko onchain megafilter, top-by-liquidity sample (3 pages x 20 per bucket), alive = reserve ≥ $1,000 and 24h volume ≥ $100. Cross-sectional age buckets carry survivorship bias: older buckets only contain pools that still exist. Hourly snapshots accumulate into true longitudinal cohort tracking.
